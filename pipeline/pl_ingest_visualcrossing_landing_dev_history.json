@@ -50,8 +50,6 @@
 			{
 				"name": "foreach_date",
 				"type": "ForEach",
-				"state": "Inactive",
-				"onInactiveMarkAs": "Succeeded",
 				"dependsOn": [
 					{
 						"activity": "set_date_list",
