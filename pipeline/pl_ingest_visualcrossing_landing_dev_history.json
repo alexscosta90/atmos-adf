@@ -5,14 +5,9 @@
 			{
 				"name": "copy_visualcrossing_to_landing",
 				"type": "Copy",
-				"dependsOn": [
-					{
-						"activity": "set_date_list",
-						"dependencyConditions": [
-							"Completed"
-						]
-					}
-				],
+				"state": "Inactive",
+				"onInactiveMarkAs": "Succeeded",
+				"dependsOn": [],
 				"policy": {
 					"timeout": "0.12:00:00",
 					"retry": 0,
@@ -128,6 +123,14 @@
 						"type": "Expression"
 					}
 				}
+			},
+			{
+				"name": "foreach_date",
+				"type": "ForEach",
+				"state": "Inactive",
+				"onInactiveMarkAs": "Succeeded",
+				"dependsOn": [],
+				"userProperties": []
 			}
 		],
 		"parameters": {
