@@ -54,7 +54,7 @@
 					{
 						"activity": "set_date_list",
 						"dependencyConditions": [
-							"Completed"
+							"Succeeded"
 						]
 					}
 				],
