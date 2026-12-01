@@ -60,6 +60,11 @@
 				],
 				"userProperties": [],
 				"typeProperties": {
+					"items": {
+						"value": "@variables('year_list')",
+						"type": "Expression"
+					},
+					"batchCount": 5,
 					"activities": [
 						{
 							"name": "copy_inmet_to_landing",
