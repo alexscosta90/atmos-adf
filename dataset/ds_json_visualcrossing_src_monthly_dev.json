@@ -1,0 +1,38 @@
+{
+	"name": "ds_json_visualcrossing_src_monthly_dev",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_http_visualcrossing_dev",
+			"type": "LinkedServiceReference"
+		},
+		"parameters": {
+			"city": {
+				"type": "string"
+			},
+			"apiKey": {
+				"type": "string"
+			},
+			"startDate": {
+				"type": "string"
+			},
+			"endDate": {
+				"type": "string"
+			}
+		},
+		"folder": {
+			"name": "VisualCrossing"
+		},
+		"annotations": [],
+		"type": "Json",
+		"typeProperties": {
+			"location": {
+				"type": "HttpServerLocation",
+				"relativeUrl": {
+					"value": "@concat(\n    dataset().city,\n    '/',\n    dataset().startDate,\n    '/',\n    dataset().endDate,\n    '?unitGroup=metric&include=days&key=',\n    dataset().apiKey\n)\n",
+					"type": "Expression"
+				}
+			}
+		},
+		"schema": {}
+	}
+}

@@ -1,0 +1,170 @@
+{
+	"name": "pl_ingest_visualcrossing_landing_dev_history_monthly",
+	"properties": {
+		"activities": [
+			{
+				"name": "web_get_apikey",
+				"type": "WebActivity",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"method": "GET",
+					"url": "https://kv-atmos-dev-westus2-000.vault.azure.net//secrets/visualcrossing-api-key-dev/1cec68e963784e71a850e4ca94060e53?api-version=2025-07-01",
+					"authentication": {
+						"type": "MSI",
+						"resource": "https://vault.azure.net/"
+					}
+				}
+			},
+			{
+				"name": "set_month_list",
+				"type": "SetVariable",
+				"dependsOn": [
+					{
+						"activity": "web_get_apikey",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"variableName": "month_list",
+					"value": {
+						"value": "@range(\n    0,\n    add(\n        add(\n            mul(\n                sub(\n                    int(formatDateTime(pipeline().parameters.endDate,'yyyy')),\n                    int(formatDateTime(pipeline().parameters.startDate,'yyyy'))\n                ),\n                12\n            ),\n            sub(\n                int(formatDateTime(pipeline().parameters.endDate,'MM')),\n                int(formatDateTime(pipeline().parameters.startDate,'MM'))\n            )\n        ),\n        1\n    )\n)\n",
+						"type": "Expression"
+					}
+				}
+			},
+			{
+				"name": "foreach_month",
+				"type": "ForEach",
+				"dependsOn": [
+					{
+						"activity": "set_month_list",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"items": {
+						"value": "@variables('month_list')",
+						"type": "Expression"
+					},
+					"batchCount": 4,
+					"activities": [
+						{
+							"name": "copy_visualcrossing_monthly_to_landing",
+							"type": "Copy",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"source": {
+									"type": "JsonSource",
+									"storeSettings": {
+										"type": "HttpReadSettings",
+										"requestMethod": "GET"
+									},
+									"formatSettings": {
+										"type": "JsonReadSettings"
+									}
+								},
+								"sink": {
+									"type": "JsonSink",
+									"storeSettings": {
+										"type": "AzureBlobFSWriteSettings"
+									},
+									"formatSettings": {
+										"type": "JsonWriteSettings"
+									}
+								},
+								"enableStaging": false
+							},
+							"inputs": [
+								{
+									"referenceName": "ds_json_visualcrossing_src_monthly_dev",
+									"type": "DatasetReference",
+									"parameters": {
+										"city": "@pipeline().parameters.city",
+										"apiKey": "@activity('web_get_apikey').output.value",
+										"startDate": {
+											"value": "@if(\n    equals(item(),0),\n    pipeline().parameters.startDate,\n    formatDateTime(\n        addToTime(\n            startOfMonth(pipeline().parameters.startDate),\n            item(),\n            'Month'\n        ),\n        'yyyy-MM-dd'\n    )\n)\n",
+											"type": "Expression"
+										},
+										"endDate": {
+											"value": "@if(\n    equals(item(),sub(length(variables('month_list')),1)),\n    pipeline().parameters.endDate,\n    formatDateTime(\n        addDays(\n            addToTime(\n                startOfMonth(pipeline().parameters.startDate),\n                add(item(),1),\n                'Month'\n            ),\n            -1\n        ),\n        'yyyy-MM-dd'\n    )\n)\n",
+											"type": "Expression"
+										}
+									}
+								}
+							],
+							"outputs": [
+								{
+									"referenceName": "ds_json_visualcrossing_landing_monthly_dev",
+									"type": "DatasetReference",
+									"parameters": {
+										"city": {
+											"value": "@pipeline().parameters.city\n",
+											"type": "Expression"
+										},
+										"date": {
+											"value": "@formatDateTime(\n    addToTime(\n        startOfMonth(pipeline().parameters.startDate),\n        item(),\n        'Month'\n    ),\n    'yyyy-MM-dd'\n)\n",
+											"type": "Expression"
+										},
+										"file_name": {
+											"value": "@toLower(concat(\n    'atmos_',\n    pipeline().parameters.city,\n    '_',\n    formatDateTime(\n        addToTime(\n            startOfMonth(pipeline().parameters.startDate),\n            item(),\n            'Month'\n        ),\n        'yyyy-MM'\n    ),\n    '_monthly.json'\n))\n",
+											"type": "Expression"
+										}
+									}
+								}
+							]
+						}
+					]
+				}
+			}
+		],
+		"parameters": {
+			"city": {
+				"type": "string"
+			},
+			"startDate": {
+				"type": "string"
+			},
+			"endDate": {
+				"type": "string"
+			}
+		},
+		"variables": {
+			"date": {
+				"type": "String"
+			},
+			"month_list": {
+				"type": "Array"
+			}
+		},
+		"folder": {
+			"name": "VisualCrossing"
+		},
+		"annotations": []
+	}
+}
